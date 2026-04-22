@@ -136,8 +136,6 @@ J(θ) = E[ ρ_t·A_t − β·D_KL(π_θ ‖ π_ref) ]
 | **R_memory** (Eq.22) | LTM 품질, β=1/3 | (i) **R_storage = N_high_quality / N_total** (ii) maintenance (update/delete 발생 여부) (iii) Qwen-Max 기반 semantic relevance |
 | **P_penalty** | 안전장치 | rounds 초과 -1, token overflow -0.5 |
 
-> **⚠️ 짚고 넘어갈 점**: `R_storage` (Eq.23)는 Stage 1 저장 품질을 **미래의 query `q`와 정답 `A_q`로 판정** (hindsight supervision). 이 서술이 본문 3.3 ("Stage 1에서 q는 아직 드러나지 않았다") 및 Algorithm 3 line 6 (`s_t = (C, M, q)` — state에 q 포함)과 **논문 내부에서 일관되지 않음**. 자세한 비판은 7장에서.
-
 ### 4.4 한 줄 정리
 **Tool action + step-wise GRPO + composite reward** 세 가지가 AgeMem의 학습 레시피.
 
@@ -234,22 +232,11 @@ All-Returns (full reward) vs Answer-Only (R_task만):
 - HotpotQA 단일 학습으로 multi-domain transfer 입증 (성공한다면)
 
 ### 7.2 한계 / 의문점
-1. **🔥 Stage 1에서 `q` 노출 여부의 논문 내부 불일치 (가장 큰 이슈)** — 본문 3.3은 "Stage 1에서 q는 아직 드러나지 않았다"고 하지만, Algorithm 3 line 6은 `s_t = (C, M, q)`로 q를 state에 포함시키고, Eq.23의 R_storage는 q와 A_q를 보고 high-quality 여부를 판정 (**hindsight supervision**). → q를 안 본다면 reward와 state 간 hindsight dependency, q를 본다면 "generic memory traces" 주장이 약화. **재현 시 어느 쪽으로 구현할지 결정 필요**.
-2. **단일 데이터셋 학습의 일반화 가정** — HotpotQA(텍스트 QA) → ALFWorld(embodied action) transfer는 도메인 갭이 큼. 메모리 정책 transfer인지, baseline weakness 노출인지 구분 어려움
-3. **Reward weight 미튜닝 + 본문/부록 표기 불일치** — 본문 1.0, Appendix C.4는 1/3. equal weighting intent는 분명하지만 표기가 다름. 어느 쪽이든 튜닝 ablation은 부재, 3개 component trade-off 미분석
-4. **단일 judge 의존성** — R_task, R_memory, MQ 모두 Qwen-Max로 산출. judge 변경 시 robustness 검증 없음 → reward hacking 신호도 없음
-5. **Step-wise broadcast의 적절성** — Stage 1의 좋은 ADD가 Stage 3 실패와 묶여 음의 신호 noise. GAE 같은 discounting 없음
-6. **Tool 호출 cost** — 4.33→4.92, 7.50→8.67 (Table 3). Token 효율은 보였지만 **tool call latency**는 미논의
-7. **Memory 누적 시 검색 cost** — long horizon에서 M_t 폭증 → RETRIEVE cost는? Maintenance만으로 충분한가
-
-### 7.3 재현 프로젝트 관점
-- 스택: **Agentscope + Trinity-RFT** (논문과 동일)
-- 백본: Qwen2.5-7B-Instruct / Qwen3-4B-Instruct
-- **하드웨어** (Appendix C.4 표기 그대로): "8 NVIDIA RTX 4090 GPUs with 48GB memory each" — 4090 48GB는 일반 시판 사양 아님 (오타 가능성)
-- **하이퍼파라미터** (C.4): K=8 (rollouts), β=0.1 (KL), context 8192, response 2048
-- 학습 데이터: HotpotQA train만
-- **재현 난이도 핵심**: (i) 6개 tool의 schema·system prompt (Appendix A.1, Figure 6/7) — 본문 그대로 복사 가능 (ii) Qwen-Max judge 프롬프트 (C.2) — API 비용 고려 (iii) Stage 1 contextual info `I_q`와 Stage 2 distractor `M_dis` 합성 파이프라인 — 본문에 모호함
-- **추가로 할 가치**: (a) Stage 1 q-visibility 두 가지 변형 비교 (q 노출 vs 차단) (b) reward weight 튜닝 효과 (c) judge 모델 변경(GPT/Claude) robustness (d) memory 크기 scaling
+1. **🔥 Stage 1에서 `q` 노출 여부의 논문 내부 불일치 (가장 큰 이슈)** — 본문 3.3은 "Stage 1에서 q는 아직 드러나지 않았다"고 하지만 Algorithm 3과 R_storage 수식은 q와 정답 A_q를 사용. 본문·알고리즘·수식이 서로 달라. q 미노출이면 보상이 미래 정보 참조(사후 감독), q 노출이면 "범용 메모리" 주장이 약해짐.
+2. **단일 데이터셋 학습의 일반화** — HotpotQA 하나로 학습한 정책이 embodied 태스크로 전이된다는 주장. 진짜 전이인지 baseline이 약해서인지 구분 어려움.
+3. **단일 judge 의존** — R_task · R_memory · MQ 모두 Qwen-Max로 산출. judge 바꿔도 결과 유지되는지 robustness 검증 부재.
+4. **Step-wise broadcast의 적절성** — 최종 보상을 모든 step에 균등 배분 → Stage 1의 잘된 저장이 Stage 3 실패에 묶여 음의 신호를 받는 noise 문제.
+5. **강화학습이 꼭 필요한가** — ablation과 재현 결과 모두 성능 향상의 상당 부분이 구조(LTM + 3-stage) 자체에서 오고 RL은 부가적. "RL 필수" 프레이밍에 비해 경험적 근거 얕음.
 
 ---
 
