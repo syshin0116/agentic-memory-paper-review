@@ -1,0 +1,12 @@
+{
+  "n": 100,
+  "llm_j": 0.9226,
+  "mq": 0.8936868181225754,
+  "avg_prompt_tokens": 9041.34,
+  "avg_completion_tokens": 318.52,
+  "avg_tool_calls": 5.73,
+  "method": "agemem",
+  "agent_model": "gpt-5.4-mini",
+  "judge_model": "gpt-5.4",
+  "elapsed_sec": 948.0
+}

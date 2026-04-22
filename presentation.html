@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Memory (AgeMem) — Paper Review</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.min.css">
+
+<!-- KaTeX for math -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+
+<style>
+:root {
+  /* --- Dark Academic Tech Palette --- */
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-card: #1c222b;
+  --bg-elevated: #21262d;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-tertiary: #6e7681;
+  --accent: #58a6ff;
+  --accent-soft: rgba(88, 166, 255, 0.12);
+  --accent-warm: #f97316;
+  --accent-warm-soft: rgba(249, 115, 22, 0.12);
+  --accent-good: #3fb950;
+  --accent-bad: #f85149;
+  --border: rgba(240, 246, 252, 0.1);
+  --border-strong: rgba(240, 246, 252, 0.18);
+
+  --font-display: 'Newsreader', 'Pretendard', 'Noto Serif KR', serif;
+  --font-body: 'Inter', 'Pretendard', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --title-size: clamp(2.7rem, 6.75vw, 5.25rem);
+  --subtitle-size: clamp(1.575rem, 2.7vw, 2.1rem);
+  --heading-size: clamp(1.95rem, 3.6vw, 3rem);
+  --body-size: clamp(1.17rem, 1.65vw, 1.5rem);
+  --small-size: clamp(0.975rem, 1.425vw, 1.275rem);
+  --mono-size: clamp(1.05rem, 1.5vw, 1.38rem);
+
+  --slide-padding: clamp(1.875rem, 3.75vw, 4.375rem);
+  --content-gap: clamp(0.875rem, 1.75vw, 2rem);
+
+  --duration: 0.55s;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.55;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Slide */
+.slide {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  padding: var(--slide-padding);
+  position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.slide-content {
+  width: 100%;
+  max-width: min(94vw, 1400px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--content-gap);
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+/* Slide number badge */
+.slide-no {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+}
+.section-tag {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Typography */
+h1.slide-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--title-size);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+h2.slide-heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--heading-size);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
+}
+h2.slide-heading .num {
+  font-family: var(--font-mono);
+  font-size: 0.6em;
+  color: var(--accent);
+  margin-right: 0.6rem;
+  font-weight: 500;
+}
+.subtitle {
+  color: var(--text-secondary);
+  font-size: var(--subtitle-size);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.45;
+}
+.subtitle em {
+  color: var(--accent);
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+/* Cover slide */
+.cover {
+  justify-content: center;
+  align-items: flex-start;
+  background:
+    radial-gradient(ellipse at top right, rgba(88,166,255,0.06), transparent 50%),
+    radial-gradient(ellipse at bottom left, rgba(249,115,22,0.04), transparent 50%);
+}
+.cover .meta {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin-bottom: 1.2rem;
+  letter-spacing: 0.05em;
+}
+.cover h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3.3rem, 8.25vw, 6.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin-bottom: 1rem;
+  max-width: 90%;
+}
+.cover h1 .accent { color: var(--accent); font-style: italic; }
+.cover .authors {
+  font-family: var(--font-body);
+  font-size: clamp(1.35rem, 1.95vw, 1.65rem);
+  color: var(--text-secondary);
+  margin-top: 1.5rem;
+  line-height: 1.5;
+}
+.cover .gist {
+  margin-top: 2rem;
+  padding-left: 1.2rem;
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.5rem, 2.25vw, 1.95rem);
+  color: var(--text-primary);
+  max-width: 70%;
+  line-height: 1.45;
+}
+
+/* TOC */
+.toc-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem 2rem;
+  margin-top: 1rem;
+}
+.toc-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1.2rem;
+}
+.toc-group {
+  display: grid;
+  grid-template-columns: minmax(140px, 18%) 1fr;
+  gap: 1.75rem;
+  align-items: start;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.toc-group:last-child { border-bottom: none; }
+.toc-group-label {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.1vw, 1.95rem);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding-top: 0.15rem;
+}
+.toc-list.nested {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.2rem 2rem;
+  margin-top: 0;
+}
+.toc-list.nested .toc-item {
+  padding: 0.3rem 0;
+  border-bottom: none;
+}
+.toc-list.nested .toc-text {
+  font-size: clamp(1.1rem, 1.55vw, 1.35rem);
+  color: var(--text-secondary);
+}
+.toc-list.nested .toc-num {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+@media (max-width: 800px) {
+  .toc-group { grid-template-columns: 1fr; gap: 0.4rem; }
+}
+.toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  transition: color 0.3s ease;
+}
+.toc-item:hover { color: var(--accent); }
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 500;
+  min-width: 1.8rem;
+}
+.toc-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.1vw, 1.875rem);
+  color: var(--text-primary);
+}
+
+/* Bullet lists */
+.bullets { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; }
+.bullets li {
+  position: relative;
+  padding-left: 1.5rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.bullets li::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+.bullets li b, .bullets li strong { color: var(--accent); font-weight: 600; }
+.bullets.compact li { padding-left: 1.2rem; }
+
+/* Cards & callouts */
+.callout {
+  background: var(--bg-card);
+  border-left: 3px solid var(--accent);
+  padding: 1rem 1.3rem;
+  border-radius: 4px;
+  font-size: 0.95em;
+  line-height: 1.55;
+}
+.callout.warn { border-left-color: var(--accent-warm); }
+.callout.bad { border-left-color: var(--accent-bad); }
+.callout.good { border-left-color: var(--accent-good); }
+.callout strong { color: var(--text-primary); }
+.callout .label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+.callout.warn .label { color: var(--accent-warm); }
+.callout.bad .label { color: var(--accent-bad); }
+.callout.good .label { color: var(--accent-good); }
+
+/* Tables */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  font-family: var(--font-body);
+}
+.tbl th, .tbl td {
+  padding: 0.55rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.tbl th {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  color: var(--accent);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 2px solid var(--border-strong);
+}
+.tbl td.num, .tbl th.num { text-align: right; font-family: var(--font-mono); }
+.tbl tr.hl { background: var(--accent-soft); }
+.tbl tr.hl td { color: var(--text-primary); font-weight: 500; }
+.tbl tr.hl td:first-child { color: var(--accent); font-weight: 600; }
+.tbl small { color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.85em; }
+.tbl code { color: var(--accent-warm); font-family: var(--font-mono); font-size: 0.92em; }
+
+/* Code blocks */
+.code-block {
+  background: #0a0d12;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.9rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: var(--mono-size);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+}
+.code-block .comment { color: var(--text-tertiary); font-style: italic; }
+.code-block .kw { color: var(--accent-warm); }
+.code-block .var { color: var(--accent); }
+
+/* Math callout */
+.math-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.math-block .eq-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.math-block .katex-display { margin: 0.2rem 0; }
+
+/* Two-column layout */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2rem;
+  align-items: stretch;
+}
+.col-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.col-card .col-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.col-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.col-card.warn { border-left: 3px solid var(--accent-warm); }
+.col-card.bad { border-left: 3px solid var(--accent-bad); }
+.col-card.good { border-left: 3px solid var(--accent-good); }
+
+/* Image / figure */
+.figure {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.figure img {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 3px;
+  background: white;
+}
+.figure.dark img { background: transparent; }
+.figure .caption {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* Big metric */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+.metric {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+}
+.metric .m-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.metric .m-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0.3rem 0;
+  line-height: 1;
+}
+.metric .m-detail {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.metric.warm .m-value { color: var(--accent-warm); }
+.metric.good .m-value { color: var(--accent-good); }
+
+/* Pill tag */
+.pill {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-weight: 500;
+}
+.pill.warn { background: var(--accent-warm-soft); color: var(--accent-warm); border-color: var(--accent-warm); }
+.pill.bad { background: rgba(248,81,73,0.12); color: var(--accent-bad); border-color: var(--accent-bad); }
+
+/* Animations */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity var(--duration) var(--ease-out-expo),
+              transform var(--duration) var(--ease-out-expo);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.slide.visible .reveal.d1 { transition-delay: 0.08s; }
+.slide.visible .reveal.d2 { transition-delay: 0.16s; }
+.slide.visible .reveal.d3 { transition-delay: 0.24s; }
+.slide.visible .reveal.d4 { transition-delay: 0.32s; }
+.slide.visible .reveal.d5 { transition-delay: 0.4s; }
+.slide.visible .reveal.d6 { transition-delay: 0.48s; }
+
+/* UI */
+.progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 0.3s ease;
+}
+.nav-dots {
+  position: fixed;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nav-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(240,246,252,0.15);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+  padding: 0;
+}
+.nav-dot.active {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.shortcuts {
+  position: fixed;
+  bottom: 0.8rem;
+  left: 1rem;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  opacity: 0.5;
+  z-index: 100;
+}
+
+/* Responsive */
+@media (max-height: 700px) {
+  :root {
+    --slide-padding: clamp(1.25rem, 2.5vw, 2.5rem);
+    --content-gap: clamp(0.5rem, 1.25vw, 1.25rem);
+  }
+  .figure img { max-height: 48vh; }
+}
+@media (max-height: 600px) {
+  .nav-dots, .shortcuts { display: none; }
+  .figure img { max-height: 40vh; }
+}
+@media (max-width: 800px) {
+  .two-col, .three-col { grid-template-columns: 1fr; }
+  .toc-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<nav class="nav-dots" id="nav"></nav>
+
+<!-- =================================================================== -->
+<!-- SLIDE 1: COVER                                                        -->
+<!-- =================================================================== -->
+<section class="slide cover" id="s1">
+  <span class="slide-no">01 / 28</span>
+  <div class="slide-content">
+    <div class="meta reveal">arXiv 2601.01885 · Alibaba Group + Wuhan Univ · 2026.01.05</div>
+    <h1 class="reveal d1">
+      Agentic Memory <span class="accent">(AgeMem)</span>
+    </h1>
+    <p class="subtitle reveal d2" style="max-width:80%">
+      Learning Unified Long-Term and Short-Term Memory Management<br>
+      for Large Language Model Agents
+    </p>
+    <div class="authors reveal d3">
+      Yi Yu, Liuyi Yao, Yuexiang Xie, Qingquan Tan, Jiaqi Feng, Yaliang Li, Libing Wu
+    </div>
+    <div class="gist reveal d4">
+      LTM/STM을 분리된 휴리스틱이 아니라 <strong>한 정책의 tool action</strong>으로 통합하고,
+      <strong>step-wise GRPO</strong>로 end-to-end 학습.
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SLIDE 2: TOC                                                          -->
+<!-- =================================================================== -->
+<section class="slide" id="s2">
+  <span class="section-tag">목차</span>
+  <span class="slide-no">02 / 28</span>
+  <div class="slide-content">
+    <h1 class="slide-title reveal">목차</h1>
+    <div class="toc-groups reveal d1">
+      <div class="toc-group">
+        <div class="toc-group-label">논문</div>
+        <ul class="toc-list nested">
+          <li class="toc-item"><span class="toc-num">01</span><span class="toc-text">업계 현황</span></li>
+          <li class="toc-item"><span class="toc-num">02</span><span class="toc-text">문제 정의</span></li>
+          <li class="toc-item"><span class="toc-num">03</span><span class="toc-text">Method — Tool + 3-Stage</span></li>
+          <li class="toc-item"><span class="toc-num">04</span><span class="toc-text">Method — Step-wise GRPO</span></li>
+        </ul>
+      </div>
+      <div class="toc-group">
+        <div class="toc-group-label">실험</div>
+        <ul class="toc-list nested">
+          <li class="toc-item"><span class="toc-num">05</span><span class="toc-text">Experiments</span></li>
+          <li class="toc-item"><span class="toc-num">06</span><span class="toc-text">Ablation</span></li>
+        </ul>
+      </div>
+      <div class="toc-group">
+        <div class="toc-group-label">리뷰 + 재현</div>
+        <ul class="toc-list nested">
+          <li class="toc-item"><span class="toc-num">07</span><span class="toc-text">리뷰 + 재현</span></li>
+          <li class="toc-item"><span class="toc-num">08</span><span class="toc-text">재현 실험 결과</span></li>
+        </ul>
+      </div>
+      <div class="toc-group">
+        <div class="toc-group-label">토론</div>
+        <ul class="toc-list nested">
+          <li class="toc-item"><span class="toc-num">09</span><span class="toc-text">Q&amp;A · 토론</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 1 — MOTIVATION                                                -->
+<!-- =================================================================== -->
+
+<!-- =================================================================== -->
+<!-- SECTION 1 (업계 현황)                                                    -->
+<!-- =================================================================== -->
+
+<section class="slide" id="s6">
+  <span class="section-tag">01 · 업계 현황</span>
+  <span class="slide-no">03 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">1.2</span>현재 업계가 쓰는 방식</h2>
+    <div class="figure reveal d1" style="background:white; padding:0.6rem; border-radius:8px; margin-bottom:0.6rem; display:inline-block; align-self:center;">
+      <img src="assets/fig1_architecture.png" alt="Figure 1: Comparison of memory management frameworks" style="max-height:36vh; display:block;">
+    </div>
+    <table class="tbl reveal d2">
+      <thead>
+        <tr>
+          <th>계열</th><th>대표</th><th>LTM 결정 주체</th><th>STM 처리</th><th>RL 학습</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Trigger-based LTM</td>
+          <td><small>LangMem, Mem0, Mem0<sup>g</sup>, Zep</small></td>
+          <td>사전 정의 규칙</td><td>sliding window / 요약 / RAG 등 휴리스틱</td><td>✗</td>
+        </tr>
+        <tr>
+          <td>Agent-based LTM</td>
+          <td><small>A-Mem</small></td>
+          <td>별도 Memory Manager LLM</td><td>휴리스틱 (대개 RAG)</td><td>✗</td>
+        </tr>
+        <tr>
+          <td>RL for memory</td>
+          <td><small>Memory-R1</small></td>
+          <td>정책 일부</td><td>static</td><td>△ 단일 메모리만</td>
+        </tr>
+        <tr class="hl">
+          <td><b>AgeMem</b></td><td>—</td>
+          <td><b>본체 정책 (tool)</b></td>
+          <td><b>본체 정책 (tool)</b></td>
+          <td><b>✓ step-wise GRPO</b></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="subtitle reveal d3" style="font-size:0.9em">
+      세 방식 모두 <b>메모리 관리가 본체 agent와 분리</b>되어 있음 → 다음: 이 구조의 세 가지 한계
+    </p>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 2 (문제 정의) — Three Fundamental Challenges (C1/C2/C3) -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 4: 문제 정의 (C1/C2/C3) -->
+<section class="slide" id="s3">
+  <span class="section-tag">02 · 문제 정의</span>
+  <span class="slide-no">04 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">2</span>세 가지 문제점</h2>
+    <div class="three-col reveal d1">
+      <div class="col-card">
+        <span class="col-label">C1</span>
+        <h3>Functional Heterogeneity</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em; line-height:1.5;">
+          LTM(저장) vs STM(검색·압축·필터) 역할 차이를 <b style="color:var(--text-primary)">단일 메커니즘</b>으로 조율
+        </p>
+      </div>
+      <div class="col-card">
+        <span class="col-label">C2</span>
+        <h3>Training Paradigm Mismatch</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em; line-height:1.5;">
+          기존 RL: continuous trajectory + stable reward 가정<br>
+          메모리 연산: <b style="color:var(--text-primary)">fragmented &amp; discontinuous</b>
+        </p>
+      </div>
+      <div class="col-card">
+        <span class="col-label">C3</span>
+        <h3>Deployment Constraints</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em; line-height:1.5;">
+          Memory Manager LLM 같은 <b style="color:var(--text-primary)">외부 expert 의존 제거</b> 필요
+        </p>
+      </div>
+    </div>
+    <div class="callout reveal d2">
+      <span class="label">핵심 메시지</span>
+      휴리스틱 메모리 파이프라인을 RL로 대체하려는 시도 · <b>Tool-use RL의 한 갈래</b>로 볼 수 있음.
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 3 — METHOD ① — TOOL + 3-STAGE                                 -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 7: Problem Formulation -->
+<section class="slide" id="s7">
+  <span class="section-tag">03 · Method</span>
+  <span class="slide-no">05 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">3.1</span>Problem Formulation</h2>
+    <div class="math-block reveal d1">
+      <span class="eq-label">State (Eq.1 setting)</span>
+      $$s_t = (C_t,\; \mathcal{M}_t,\; \mathcal{T})$$
+      <p style="color:var(--text-secondary); font-size:0.88em">
+        <b style="color:var(--text-primary)">C_t</b> 컨텍스트 (active window) ·
+        <b style="color:var(--text-primary)">M_t</b> LTM 스토어 ·
+        <b style="color:var(--text-primary)">T</b> task spec (q, I_q, A_q)
+      </p>
+    </div>
+    <div class="two-col">
+      <div class="math-block reveal d2">
+        <span class="eq-label">Trajectory Reward (Eq.1)</span>
+        $$R(\tau) = \sum_i w_i\, R_i(\tau) + P_{\text{penalty}}$$
+      </div>
+      <div class="math-block reveal d3">
+        <span class="eq-label">Objective (Eq.2)</span>
+        $$\theta^* = \arg\max_\theta\; \mathbb{E}_{\tau \sim \pi_\theta}\!\bigl[R(\tau)\bigr]$$
+      </div>
+    </div>
+    <p class="subtitle reveal d4" style="font-size:0.92em">
+      Hybrid action space: <em>언어 생성 토큰</em> + <em>메모리 tool 호출</em> — 한 정책이 둘 다 선택.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 8: Tool Interface (Table 1) -->
+<section class="slide" id="s8">
+  <span class="section-tag">03 · Method</span>
+  <span class="slide-no">06 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">3.2</span>Memory Tool Interface (Table 1)</h2>
+    <table class="tbl reveal d1">
+      <thead>
+        <tr><th>Tool</th><th>Target</th><th>기능</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>ADD</code></td><td>LTM</td><td>새 메모리 생성: <code>(content, enc(c), metadata)</code></td></tr>
+        <tr><td><code>UPDATE</code></td><td>LTM</td><td>기존 entry 수정 (<code>memory_id</code> 필요)</td></tr>
+        <tr><td><code>DELETE</code></td><td>LTM</td><td>obsolete entry 제거</td></tr>
+        <tr><td><code>RETRIEVE</code></td><td>STM</td><td>cosine similarity로 top-k 가져와 C_t에 삽입</td></tr>
+        <tr><td><code>SUMMARY</code></td><td>STM</td><td>대화 segment 요약 (span: "all" or "N")</td></tr>
+        <tr><td><code>FILTER</code></td><td>STM</td><td>criteria 기반 무관 segment 제거 (θ=0.6)</td></tr>
+      </tbody>
+    </table>
+    <div class="callout reveal d2">
+      <span class="label">설계 포인트</span>
+      6개 tool로 LTM/STM 전체 lifecycle 커버. Tool 추가/교체로 확장 가능 (Limitation에서 future work으로 언급).
+    </div>
+  </div>
+</section>
+<!-- SLIDE 10: Three-Stage Detail Table -->
+<section class="slide" id="s10">
+  <span class="section-tag">03 · Method</span>
+  <span class="slide-no">07 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">3.3</span>Stage별 입력 / 상태 / 활성 tool</h2>
+    <table class="tbl reveal d1">
+      <thead>
+        <tr><th>Stage</th><th>목적</th><th>입력</th><th>C_t</th><th>M_t</th><th>주요 tool</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>1</b> LTM Construction</td>
+          <td>저장 능력 학습</td>
+          <td>casual conv + I_q</td>
+          <td>natural</td>
+          <td>누적</td>
+          <td><code>ADD/UPDATE/DELETE</code><br><small>(Algo 3는 RETRIEVE도 사용)</small></td>
+        </tr>
+        <tr>
+          <td><b>2</b> STM Control</td>
+          <td>distractor 하 context 관리</td>
+          <td>distractor 주입</td>
+          <td><b style="color:var(--accent-bad)">reset</b></td>
+          <td>유지</td>
+          <td><code>RETRIEVE/SUMMARY/FILTER</code></td>
+        </tr>
+        <tr>
+          <td><b>3</b> Integrated</td>
+          <td>실제 task 풀기</td>
+          <td>formal query q</td>
+          <td>누적</td>
+          <td>유지</td>
+          <td>전체 6개</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="bullets reveal d2" style="font-size:0.92em">
+      <li><b>★ 핵심 비대칭</b> — M_t(LTM)는 stage 간 유지 / C_t(STM)는 1→2 사이 reset · residual context로 task 못 풀게 막아 <b>LTM 사용 강제</b></li>
+      <li>3단계 reward는 <b>trajectory 끝에만</b> 부여 → sparse·discontinuous reward 문제 (다음 섹션 4.2로 연결)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 4 — METHOD ② STEP-WISE GRPO                                   -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 11: GRPO recap -->
+<section class="slide" id="s11">
+  <span class="section-tag">04 · Method</span>
+  <span class="slide-no">08 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">4.1</span>GRPO 빠른 복습</h2>
+    <ul class="bullets reveal d1">
+      <li>PPO와 달리 <b>value function 없음</b> — group-relative advantage 사용</li>
+      <li>K개 rollout 샘플 → group 내 정규화로 advantage 계산</li>
+      <li>KL penalty로 reference policy와의 거리 제어</li>
+    </ul>
+    <div class="math-block reveal d2">
+      <span class="eq-label">Group-relative advantage (terminal)</span>
+      $$A_T^{(k,q)} = \frac{r_T^{(k,q)} - \mu_{G_q}}{\sigma_{G_q} + \epsilon}$$
+      <p style="color:var(--text-secondary); font-size:0.88em">
+        μ_G, σ_G: K rollouts의 terminal reward 평균/표준편차 (group <em>G_q</em>)
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 12: Step-wise broadcast (CORE) -->
+<section class="slide" id="s12">
+  <span class="section-tag">04 · Method</span>
+  <span class="slide-no">09 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">4.2</span>Step-wise Broadcast — 핵심 트릭</h2>
+    <div class="callout warn reveal d1">
+      <span class="label">문제 (C2 재진술)</span>
+      Task reward는 trajectory 끝에만 존재. 중간 ADD/RETRIEVE에 직접 신호가 없고, 3-stage 분할로 더욱 fragmented 심화.
+    </div>
+    <div class="math-block reveal d2">
+      <span class="eq-label">Eq.5 — terminal advantage broadcast</span>
+      $$A_t^{(k,q)} = A_T^{(k,q)}\quad \text{for all } t < T$$
+      <p style="color:var(--text-secondary); font-size:0.88em">
+        terminal step의 advantage를 <b style="color:var(--accent)">모든 이전 step에 동일하게 복제</b>.
+        별도 step-wise reward model 없이 long-range credit assignment.
+      </p>
+    </div>
+    <div class="math-block reveal d3">
+      <span class="eq-label">Eq.6 — final objective</span>
+      $$J(\theta) = \mathbb{E}_{(e_t, A_t)\sim\mathcal{E}}\!\bigl[\rho_t A_t - \beta\, D_{\mathrm{KL}}(\pi_\theta\,\|\,\pi_{\mathrm{ref}})\bigr]$$
+    </div>
+    <p class="subtitle reveal d4" style="font-size:0.88em; color:var(--text-tertiary)">
+      💭 토론거리: Stage 1의 좋은 ADD가 Stage 3 실패와 묶여 음의 신호를 받는 noise — credit assignment로 적절한가? (→ §7.2)
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 13: Reward decomposition -->
+<section class="slide" id="s13">
+  <span class="section-tag">04 · Method</span>
+  <span class="slide-no">10 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">4.3</span>Reward Function Design</h2>
+    <p class="subtitle reveal d1" style="font-size:0.92em">
+      <code style="color:var(--accent-warm); font-family:var(--font-mono)">R(τ) = w⊤R + P_penalty</code> —
+      수동 튜닝 없음 / 본문 4.1 <em>w=1.0</em>, Appendix C.4 <em>w=1/3</em> <span class="pill warn">표기 불일치</span>
+    </p>
+    <table class="tbl reveal d2">
+      <thead>
+        <tr><th>컴포넌트</th><th>측정 대상</th><th>구성</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>R_task</b><br><small>Eq.17</small></td>
+          <td>최종 답 정확도</td>
+          <td>Qwen-Max judge <code>S_judge ∈ [0,1]</code>, 무답 시 <code>P_no_answer = -1.0</code></td>
+        </tr>
+        <tr>
+          <td><b>R_context</b><br><small>Eq.18, α=1/3</small></td>
+          <td>STM 품질</td>
+          <td>(i) compression <code>1 − T_used/T_max</code> · (ii) preventive · (iii) preservation</td>
+        </tr>
+        <tr>
+          <td><b>R_memory</b><br><small>Eq.22, β=1/3</small></td>
+          <td>LTM 품질</td>
+          <td>(i) <b style="color:var(--accent-warm)">R_storage = N_high_quality / N_total</b> · (ii) maintenance · (iii) Qwen-Max semantic relevance</td>
+        </tr>
+        <tr>
+          <td><b>P_penalty</b></td>
+          <td>안전장치</td>
+          <td>rounds 초과 -1, token overflow -0.5</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout warn reveal d3">
+      <span class="label">⚠️ 짚고 넘어갈 점</span>
+      <b>R_storage (Eq.23)</b>는 Stage 1 저장 품질을 <b style="color:var(--accent-warm)">미래의 query q와 정답 A_q로 판정</b>
+      (hindsight supervision). 본문 3.3 ("Stage 1에서 q는 아직 드러나지 않았다") 및 Algorithm 3 line 6 (<code>s_t = (C, M, q)</code>)과
+      <b style="color:var(--accent-warm)">논문 내부에서 일관되지 않음</b>. 자세한 비판은 §7.
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 5 — EXPERIMENTS                                               -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 14: Setup -->
+<section class="slide" id="s14">
+  <span class="section-tag">05 · Experiments</span>
+  <span class="slide-no">11 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">5.1</span>실험 셋업</h2>
+    <div class="two-col">
+      <div class="col-card reveal d1">
+        <span class="col-label">Datasets (5)</span>
+        <ul class="bullets compact" style="font-size:0.92em">
+          <li>ALFWorld <small>(embodied)</small></li>
+          <li>SciWorld <small>(embodied)</small></li>
+          <li>PDDL <small>(planning)</small></li>
+          <li>BabyAI <small>(embodied)</small></li>
+          <li>HotpotQA <small>(QA)</small></li>
+        </ul>
+      </div>
+      <div class="col-card reveal d2">
+        <span class="col-label">Backbones &amp; Stack</span>
+        <ul class="bullets compact" style="font-size:0.92em">
+          <li>Qwen2.5-7B-Instruct, Qwen3-4B-Instruct</li>
+          <li>Agentscope (agent) + Trinity (RL)</li>
+          <li><b>HotpotQA train만 학습</b> → 4개 zero-shot transfer</li>
+          <li>Metrics: SR / PR / J / MQ</li>
+        </ul>
+      </div>
+    </div>
+    <div class="metrics-row reveal d3">
+      <div class="metric"><span class="m-label">Rollouts K</span><span class="m-value">8</span><span class="m-detail">parallel rollouts</span></div>
+      <div class="metric"><span class="m-label">KL β</span><span class="m-value">0.1</span><span class="m-detail">reference penalty</span></div>
+      <div class="metric"><span class="m-label">Context</span><span class="m-value">8192</span><span class="m-detail">max tokens</span></div>
+      <div class="metric warm"><span class="m-label">GPUs</span><span class="m-value">8×</span><span class="m-detail">RTX 4090 48GB <small>(paper표기)</small></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 15: Main Results -->
+<section class="slide" id="s15">
+  <span class="section-tag">05 · Experiments</span>
+  <span class="slide-no">12 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">5.2</span>Main Results (Table 2)</h2>
+    <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+      <img src="assets/table2_main_results.png" alt="Table 2 main results" style="max-height:48vh">
+    </div>
+    <div class="metrics-row reveal d2">
+      <div class="metric good"><span class="m-label">Qwen2.5-7B avg</span><span class="m-value">+49.6%</span><span class="m-detail">vs No-Memory (28.05 → 41.96)</span></div>
+      <div class="metric good"><span class="m-label">Qwen3-4B avg</span><span class="m-value">+23.5%</span><span class="m-detail">vs No-Memory (43.97 → 54.31)</span></div>
+      <div class="metric"><span class="m-label">RL 순기여</span><span class="m-value">+8.5pp</span><span class="m-detail">vs AgeMem-noRL</span></div>
+    </div>
+    <p class="subtitle reveal d3" style="font-size:0.88em; color:var(--text-tertiary)">
+      <b style="color:var(--accent)">주목할 점</b> — HotpotQA만 학습했음에도 ALFWorld(41.07 vs 27.16), SciWorld(35.55 vs 13.80)에서 개선. transferability 주장.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 16: Memory Quality (Figure 2) -->
+<section class="slide" id="s16">
+  <span class="section-tag">05 · Experiments</span>
+  <span class="slide-no">13 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">5.3</span>Memory Quality — HotpotQA GT 대비 (Figure 2)</h2>
+    <div class="two-col">
+      <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+        <img src="assets/fig2_memory_quality.png" alt="Figure 2 memory quality">
+      </div>
+      <div class="reveal d2" style="display:flex; flex-direction:column; gap:1rem; justify-content:center;">
+        <div class="metric good"><span class="m-label">Qwen2.5-7B MQ</span><span class="m-value">0.533</span><span class="m-detail">vs best baseline LangMem 0.498</span></div>
+        <div class="metric good"><span class="m-label">Qwen3-4B MQ</span><span class="m-value">0.605</span><span class="m-detail">vs best baseline LangMem 0.587</span></div>
+        <div class="callout">
+          <span class="label">핵심</span>
+          저장된 메모리가 HotpotQA GT facts와 얼마나 relevant한가 (Qwen-Max judge). 단순 상위 baseline보다 +0.02~0.04pp.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 17: Token Efficiency -->
+<section class="slide" id="s17">
+  <span class="section-tag">05 · Experiments</span>
+  <span class="slide-no">14 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">5.4</span>Token Efficiency (Figure 3)</h2>
+    <div class="two-col">
+      <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+        <img src="assets/fig3_token_efficiency.png" alt="Figure 3 token efficiency">
+      </div>
+      <div class="reveal d2" style="display:flex; flex-direction:column; gap:1rem; justify-content:center;">
+        <div class="metric"><span class="m-label">Qwen2.5</span><span class="m-value">−3.1%</span><span class="m-detail">2117 vs AgeMem-RAG 2186</span></div>
+        <div class="metric"><span class="m-label">Qwen3-4B</span><span class="m-value">−5.1%</span><span class="m-detail">2191 vs AgeMem-RAG 2310</span></div>
+        <p style="color:var(--text-secondary); font-size:0.92em; line-height:1.55;">
+          학습된 STM tool (FILTER/SUMMARY)이 RAG로 STM 대체한 변형보다 <b style="color:var(--accent)">prompt token 효율적</b>.
+          AgeMem-RAG보다 적은 토큰으로 더 좋은 성능.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 18: Tool Usage -->
+<section class="slide" id="s18">
+  <span class="section-tag">05 · Experiments</span>
+  <span class="slide-no">15 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">5.5</span>Tool Usage Analysis (Table 3)</h2>
+    <div class="two-col">
+      <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+        <img src="assets/table3_tool_usage.png" alt="Table 3 tool usage">
+      </div>
+      <div class="reveal d2" style="display:flex; flex-direction:column; gap:0.9rem; justify-content:center;">
+        <div class="callout good">
+          <span class="label">RL 학습 후 변화 (Qwen2.5-7B)</span>
+          <ul class="bullets compact" style="font-size:0.9em; gap:0.4rem; margin-top:0.4rem;">
+            <li><b>ADD</b> 0.92 → 1.64 — 더 적극 저장</li>
+            <li><b>UPDATE</b> 0.00 → 0.13 — 학습 전엔 거의 안 씀</li>
+            <li><b>FILTER</b> 0.02 → 0.31 — proactive context control</li>
+          </ul>
+        </div>
+        <p style="color:var(--text-secondary); font-size:0.88em">
+          <b style="color:var(--accent-warm)">Trade-off</b>: 총 호출 4.33 → 4.92 / 7.50 → 8.67 — 토큰 효율은 좋아졌지만 tool call latency는 미논의.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 6 — ABLATION                                                  -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 19: Component Ablation -->
+<section class="slide" id="s19">
+  <span class="section-tag">06 · Ablation</span>
+  <span class="slide-no">16 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">6.1</span>LTM / STM / RL 컴포넌트 (Figure 4)</h2>
+    <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+      <img src="assets/fig4_ablation_qwen25.png" alt="Figure 4 ablation Qwen2.5">
+    </div>
+    <div class="three-col reveal d2" style="font-size:0.88em">
+      <div class="col-card good">
+        <span class="col-label">ALFWorld</span>
+        <p style="color:var(--text-secondary)">27.16 → 37.73 → 38.88 → <b style="color:var(--accent-good)">41.07</b></p>
+      </div>
+      <div class="col-card good">
+        <span class="col-label">SciWorld</span>
+        <p style="color:var(--text-secondary)">13.80 → 27.98 → 32.49 → <b style="color:var(--accent-good)">35.55</b></p>
+      </div>
+      <div class="col-card good">
+        <span class="col-label">HotpotQA</span>
+        <p style="color:var(--text-secondary)">38.36 → 45.76 → 52.04 → <b style="color:var(--accent-good)">54.44</b></p>
+      </div>
+    </div>
+    <p class="subtitle reveal d3" style="font-size:0.88em">
+      <b style="color:var(--accent)">핵심</b>: LTM 추가가 가장 큰 점프. RL과 STM tool은 점진적 기여.
+      Qwen3-4B (Fig 9)는 SciWorld에서 RL 유무 차이가 특히 극적. 다른 데이터셋은 +LT만으로도 개선 확인.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 20: Reward Ablation -->
+<section class="slide" id="s20">
+  <span class="section-tag">06 · Ablation</span>
+  <span class="slide-no">17 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">6.2</span>Reward 설계 — All-Returns vs Answer-Only</h2>
+    <div class="two-col">
+      <div class="figure dark reveal d1" style="background:white; padding:0.5rem;">
+        <img src="assets/fig5_convergence_qwen25.png" alt="Figure 5 convergence">
+      </div>
+      <div class="figure dark reveal d2" style="background:white; padding:0.5rem;">
+        <img src="assets/table4_reward_ablation_qwen25.png" alt="Table 4 reward ablation">
+      </div>
+    </div>
+    <div class="callout good reveal d3">
+      <span class="label">Qwen2.5-7B 결과</span>
+      J: 0.509 → <b>0.544</b> · MQ: 0.479 → <b>0.533</b> (+0.054) · 수렴도 빠름 ·
+      Qwen3-4B는 더 극적: MQ 0.415 → <b>0.605</b> (+0.19, 4B에서 reward shaping 효과 더 큼).
+    </div>
+    <p class="subtitle reveal d4" style="font-size:0.88em; color:var(--text-tertiary)">
+      💡 보조 reward (R_context, R_memory)가 task reward만으로는 학습되지 않는 메모리 quality를 끌어올림.
+    </p>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 7 — CRITICAL REVIEW                                           -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 21: Strengths -->
+<section class="slide" id="s21">
+  <span class="section-tag">07 · Critical Review</span>
+  <span class="slide-no">18 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">7.1</span>강점</h2>
+    <div class="two-col reveal d1">
+      <div class="col-card good">
+        <span class="col-label">설계</span>
+        <h3>Tool-based 인터페이스</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em">
+          확장성 + 모듈화. ADD에 metadata schema, hierarchical memory 등 추가 여지.
+        </p>
+      </div>
+      <div class="col-card good">
+        <span class="col-label">학습</span>
+        <h3>Step-wise broadcast</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em">
+          GRPO를 multi-stage memory에 적용한 실용적 트릭. value function 없이 long-range CA 시도.
+        </p>
+      </div>
+      <div class="col-card good">
+        <span class="col-label">엔지니어링</span>
+        <h3>Stage 간 C_t reset</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em">
+          information leakage 방지 설계. Stage 2에서 LTM 사용을 강제하는 직관적 트릭.
+        </p>
+      </div>
+      <div class="col-card good">
+        <span class="col-label">실험</span>
+        <h3>Multi-domain transfer</h3>
+        <p style="color:var(--text-secondary); font-size:0.92em">
+          HotpotQA 단일 학습으로 5개 벤치마크 zero-shot transfer (성공한다면).
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 22: Critique 1 — Hindsight (HOT) -->
+<section class="slide" id="s22">
+  <span class="section-tag">07 · Critical Review</span>
+  <span class="slide-no">19 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">7.2</span>한계 — 가장 큰 이슈 🔥</h2>
+    <div class="callout bad reveal d1">
+      <span class="label">Stage 1에서 q 노출 여부 — 논문 내부 불일치</span>
+      <p style="margin-top:0.5rem; line-height:1.7">
+        <b>본문 3.3</b>: "the task query has not yet been revealed in Stage 1" → q 미노출 가정<br>
+        <b>Algorithm 3 line 6</b>: <code style="color:var(--accent-warm)">s_t ← (C, M, q)</code> → state에 q가 포함<br>
+        <b>R_storage (Eq.23)</b>: high-quality 판정이 q와 A_q를 사용 — <b style="color:var(--accent-bad)">hindsight supervision</b>
+      </p>
+    </div>
+    <div class="two-col reveal d2">
+      <div class="col-card bad">
+        <span class="col-label">If q hidden</span>
+        <p style="color:var(--text-secondary); font-size:0.95em">reward와 state 간 hindsight dependency — 학습 시 미래 정보 사용</p>
+      </div>
+      <div class="col-card bad">
+        <span class="col-label">If q visible</span>
+        <p style="color:var(--text-secondary); font-size:0.95em">"generic memory traces" 주장 약화 — 결국 query-conditioned</p>
+      </div>
+    </div>
+    <p class="subtitle reveal d3" style="font-size:0.92em; text-align:center">
+      → <b style="color:var(--accent-warm)">재현 시 어느 쪽으로 구현할지 결정 필요</b>
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 23: Critique 2-7 -->
+<section class="slide" id="s23">
+  <span class="section-tag">07 · Critical Review</span>
+  <span class="slide-no">20 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">7.2</span>한계 — 추가 이슈</h2>
+    <ul class="bullets reveal d1" style="font-size:0.92em">
+      <li><b>단일 데이터셋 학습의 일반화</b> — HotpotQA(QA) → ALFWorld(embodied) transfer는 도메인 갭 큼. 메모리 정책 transfer인지, baseline weakness 노출인지 구분 어려움</li>
+      <li><b>Reward weight 미튜닝 + 표기 불일치</b> — 본문 1.0, Appendix 1/3. equal weighting intent는 분명하지만 ablation 부재</li>
+      <li><b>단일 judge 의존성</b> — R_task / R_memory / MQ 모두 Qwen-Max로 산출. judge 변경 robustness 검증 없음 — reward hacking 신호도 확인 불가</li>
+      <li><b>Step-wise broadcast의 적절성</b> — Stage 1의 좋은 ADD가 Stage 3 실패와 묶여 음의 신호 noise 가능. GAE 같은 discounting 없음</li>
+      <li><b>Tool 호출 cost</b> — 4.33→4.92, 7.50→8.67. 토큰 효율은 좋지만 <b>tool call latency</b>는 미논의</li>
+      <li><b>Memory 누적 시 검색 cost</b> — long horizon에서 M_t 폭증 → RETRIEVE cost? Maintenance(DELETE)만으로 충분한가</li>
+    </ul>
+  </div>
+</section>
+
+<!-- SLIDE 24: Reproduction perspective -->
+<section class="slide" id="s24">
+  <span class="section-tag">07 · Critical Review</span>
+  <span class="slide-no">21 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">7.3</span>재현 프로젝트 관점</h2>
+    <div class="two-col">
+      <div class="col-card reveal d1">
+        <span class="col-label">고정된 셋업</span>
+        <ul class="bullets compact" style="font-size:0.92em; gap:0.4rem;">
+          <li>스택: <b>Agentscope + Trinity-RFT</b> (논문과 동일)</li>
+          <li>백본: Qwen2.5-7B / Qwen3-4B</li>
+          <li>HW (paper표기): 8× RTX 4090 48GB <small>— 4090 48GB는 일반 시판 X</small></li>
+          <li>K=8, β=0.1, ctx=8192, resp=2048</li>
+        </ul>
+      </div>
+      <div class="col-card warn reveal d2">
+        <span class="col-label">재현 난이도 핵심</span>
+        <ul class="bullets compact" style="font-size:0.92em; gap:0.4rem;">
+          <li>6개 tool schema (Appendix A.1, Fig 6/7) — <b>본문 그대로 복사 가능</b></li>
+          <li>Qwen-Max judge 프롬프트 (C.2) — <b>API 비용 고려</b></li>
+          <li>Stage 1 I_q 합성, Stage 2 distractor 합성 — <b>본문에 모호함</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal d3">
+      <span class="label">추가로 할 가치</span>
+      (a) Stage 1 q-visibility 두 변형 비교 · (b) reward weight 튜닝 효과 · (c) judge 모델 변경(GPT/Claude) robustness · (d) memory 크기 scaling
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 25: One-line summary — what's actually new? -->
+<section class="slide" id="s25">
+  <span class="section-tag">07 · Wrap-up</span>
+  <span class="slide-no">22 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal">결국 얘네가 획기적으로 다르게 한 게 뭔데?</h2>
+    <p class="subtitle reveal d1" style="text-align:center; font-size:1.15em; line-height:1.55; padding:1rem 0;">
+      <b style="color:var(--accent)">LTM 쓰기 + STM 읽기/정리 둘 다를 한 정책의 tool action으로 합쳐서,<br>
+      하나의 RL loop로 end-to-end 학습</b><br>
+      <span style="color:var(--text-secondary); font-size:0.85em">— 이것이 유일하게 새로운 부분</span>
+    </p>
+    <table class="tbl reveal d2">
+      <thead><tr><th>기존</th><th>AgeMem</th></tr></thead>
+      <tbody>
+        <tr><td>LTM tool 호출을 별도 Memory Manager LLM이 결정 (A-Mem)</td><td>동일 정책 π_θ가 결정</td></tr>
+        <tr><td>STM은 RAG 파이프라인 (학습 없음, 고정 휴리스틱)</td><td>STM도 tool action → RL로 학습</td></tr>
+        <tr><td>RL 쓰더라도 메모리 한 축만 (Memory-R1=LTM, Search-R1=tool-use)</td><td>LTM + STM 두 축을 <b>하나의 reward</b>로 동시 학습</td></tr>
+      </tbody>
+    </table>
+    <p class="subtitle reveal d3" style="font-size:0.9em; color:var(--text-tertiary); line-height:1.65">
+      "획기적"인지 묻는다면 — <b style="color:var(--accent-warm)">아니요</b>. 개별 요소(tool-as-action, GRPO, curriculum)는 모두 파생,
+      <b style="color:var(--accent)">처음으로 한 시스템에 묶은 것</b>이 기여. 논문도 "first" 대신 "largely unexplored"로 표현.
+    </p>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<!-- SECTION 8 — REPRODUCTION RESULTS                                       -->
+<!-- =================================================================== -->
+
+<!-- SLIDE 24: 8.1 실험 설정 -->
+<section class="slide" id="s27">
+  <span class="section-tag">08 · Reproduction</span>
+  <span class="slide-no">23 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">8.1</span>재현 실험 설정</h2>
+    <div class="two-col">
+      <div class="col-card reveal d1">
+        <span class="col-label">범위</span>
+        <ul class="bullets compact" style="font-size:0.92em; gap:0.4rem;">
+          <li>AgeMem-<b>noRL</b> 변형만 (RL 제외)</li>
+          <li>Tool interface + 3-stage 프롬프팅</li>
+          <li>LangGraph tool-calling 루프 · <code>max_iter=8</code> per stage · <code>stm.clear()</code> reset</li>
+        </ul>
+      </div>
+      <div class="col-card reveal d2">
+        <span class="col-label">백본 · 평가</span>
+        <ul class="bullets compact" style="font-size:0.92em; gap:0.4rem;">
+          <li>Agent: <code>gpt-5.4-mini</code> / <code>solar-pro3</code> (102B MoE, 12B active)</li>
+          <li>Judge: <code>gpt-5.4</code> 고정 (cross-family bias 제거)</li>
+          <li>데이터: HotpotQA distractor validation 첫 <b>100</b>샘플</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal d3">
+      <span class="label">주의</span>
+      Qwen 백본을 OpenAI/Upstage로 치환한 비공식 재현 · 절대 수치는 논문과 직접 비교 불가.
+    </div>
+  </div>
+</section>
+
+
+<!-- SLIDE 25: 8.2 3-Stage 구현 방식 -->
+<section class="slide" id="s31">
+  <span class="section-tag">08 · Reproduction</span>
+  <span class="slide-no">24 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">8.2</span>3-Stage 구현 방식</h2>
+    <div class="two-col">
+      <div class="col-card reveal d1">
+        <span class="col-label">HotpotQA → 3-stage 매핑</span>
+        <ul class="bullets compact" style="font-size:0.88em; gap:0.35rem;">
+          <li>1 샘플 = question + gold + 10 paragraphs + supporting_facts</li>
+          <li>Stage 1 material = <b>supporting paragraphs</b></li>
+          <li>Stage 2 material = <b>나머지 distractor paragraphs</b></li>
+          <li>Stage 3 input = <b>question</b> (앞선 단계엔 미노출)</li>
+        </ul>
+      </div>
+      <div class="col-card reveal d2">
+        <span class="col-label">Stage별 프롬프트 지시</span>
+        <ul class="bullets compact" style="font-size:0.88em; gap:0.35rem;">
+          <li>Stage 1: "중요 fact를 <code>add_memory</code>로 저장, 끝나면 <code>DONE</code>"</li>
+          <li>Stage 2: "<code>filter</code>/<code>summarize</code>로 distractor 정리, <code>DONE</code>"</li>
+          <li>Stage 3: "<code>retrieve_memory</code> 먼저, 최종 답은 <code>ANSWER: …</code>"</li>
+        </ul>
+      </div>
+    </div>
+    <pre class="code-block reveal d3" style="background:var(--bg-card); padding:0.8rem 1rem; border-radius:4px; font-size:0.78em; line-height:1.45; overflow-x:auto;"><code>ltm, stm = LTMStore(), STMBuffer()           <span style="color:var(--text-tertiary)"># 3-stage 공유</span>
+tools = build_tools(ltm, stm)                <span style="color:var(--text-tertiary)"># 6개 (add/upd/del + retr/sum/filt)</span>
+llm = ChatOpenAI(...).bind_tools(tools)
+
+run_stage(llm, messages=[SYS, STAGE1(supporting_facts)])
+<b style="color:var(--accent)">stm.clear()</b>                                 <span style="color:var(--text-tertiary)"># ← 핵심 리셋 (LTM은 유지)</span>
+run_stage(llm, messages=[SYS, STAGE2(distractors)])
+answer = run_stage(llm, messages=[SYS, STAGE3(question)])</code></pre>
+    <div class="callout reveal d4">
+      <span class="label">루프 종료 조건</span>
+      각 stage 내부: tool call → <code>ToolMessage</code> 피드백 → LLM 재호출.
+      출력에 <code>DONE</code>/<code>ANSWER:</code> 포함 시 조기 종료. <code>max_iter=8</code>(논문 미지정, 구현 기본값) 도달 시 강제 종료.
+      <b style="color:var(--accent-warm)">RL 없이 돌아가는 이유</b>: pretrained 모델의 instruction-following + tool-calling 능력에 의존.
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 26: 8.3 4-way 결과표 -->
+<section class="slide" id="s28">
+  <span class="section-tag">08 · Reproduction</span>
+  <span class="slide-no">25 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">8.3</span>4-way 결과 (HotpotQA n=100)</h2>
+    <table class="tbl reveal d1">
+      <thead><tr><th>Agent</th><th>Method</th><th>LLM-J</th><th>MQ</th><th>Prompt tok</th><th>Tool calls</th><th>Latency/샘플</th></tr></thead>
+      <tbody>
+        <tr><td><code>gpt-5.4-mini</code></td><td>no_memory</td><td><b>0.921</b></td><td>—</td><td>1,270</td><td>0</td><td>2.2s</td></tr>
+        <tr><td><code>gpt-5.4-mini</code></td><td>agemem</td><td><b>0.923</b></td><td>0.894</td><td>9,041</td><td>5.73</td><td>9.5s</td></tr>
+        <tr><td><code>solar-pro3</code></td><td>no_memory</td><td><b>0.800</b></td><td>—</td><td>1,386</td><td>0</td><td>4.5s</td></tr>
+        <tr><td><code>solar-pro3</code></td><td>agemem</td><td><b>0.887</b></td><td>0.888</td><td>18,947</td><td>8.50</td><td>느림*</td></tr>
+      </tbody>
+    </table>
+    <div class="figure reveal d2" style="margin-top:0.8rem;">
+      <img src="results/figures/compare_llm_j.png" alt="LLM-J comparison" style="max-height:32vh;">
+    </div>
+    <p class="subtitle reveal d3" style="font-size:0.8em; color:var(--text-tertiary)">
+      * solar+agemem 실행 중 네트워크 중단 → resume, latency 수치는 참고용.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 27: 8.4 핵심 발견 — agent 강도 역비례 -->
+<section class="slide" id="s29">
+  <span class="section-tag">08 · Reproduction</span>
+  <span class="slide-no">26 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">8.4</span>핵심 발견 — AgeMem-noRL의 효용은 <em>agent 강도에 역비례</em></h2>
+    <table class="tbl reveal d1">
+      <thead><tr><th>Agent</th><th>no_memory</th><th>agemem</th><th>Δ</th></tr></thead>
+      <tbody>
+        <tr><td><code>gpt-5.4-mini</code></td><td>0.921</td><td>0.923</td><td><b style="color:var(--text-tertiary)">+0.2pp (노이즈)</b></td></tr>
+        <tr><td><code>solar-pro3</code></td><td>0.800</td><td>0.887</td><td><b style="color:var(--accent-good)">+8.7pp (유의미)</b></td></tr>
+      </tbody>
+    </table>
+    <ul class="bullets reveal d2" style="font-size:0.95em">
+      <li>gpt-5.4-mini는 baseline 0.921로 <b>이미 천장</b> · 툴 pipeline이 올릴 여지 없음</li>
+      <li>solar-pro3은 baseline 0.800 · 구조화된 memory/stage가 정확성·format 모두 끌어올림</li>
+      <li>논문 Table 2의 "RL 기여분 +8.53pp"와 <b>방향 일관</b> — 약한 backbone일수록 structured pipeline 이득 큼</li>
+    </ul>
+    <div class="callout warn reveal d3">
+      <span class="label">부수 효과</span>
+      Solar no_memory의 format 붕괴 (meta-talk · 시스템 프롬프트 일부를 답으로 출력)가
+      Solar agemem에서는 해결 → <b>3-stage + tool interface가 format discipline까지 강제</b>. 논문 미언급.
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 28: 8.5–6 한계 + 8.5 발표 핵심 메시지 -->
+<section class="slide" id="s30">
+  <span class="section-tag">08 · Reproduction</span>
+  <span class="slide-no">27 / 28</span>
+  <div class="slide-content">
+    <h2 class="slide-heading reveal"><span class="num">8.5–6</span>한계 · 정리</h2>
+    <div class="two-col">
+      <div class="col-card warn reveal d1">
+        <span class="col-label">한계 · 캐비엣</span>
+        <ul class="bullets compact" style="font-size:0.88em; gap:0.35rem;">
+          <li><b>n=100</b> · 신뢰구간 ±4pp — gpt의 +0.2pp는 명백한 노이즈</li>
+          <li><b>HotpotQA만 평가</b> · 논문 5개 벤치마크 중 1개</li>
+          <li><b>MQ는 token overlap proxy</b> · 논문 LLM-judge MQ와 직접 비교 불가</li>
+          <li><b>AgeMem-noRL만</b> · step-wise GRPO(+8.5pp)는 범위 밖</li>
+          <li><b>max_iter=8</b> · 논문 미지정, 구현 기본값. Solar는 평균 8.50회 호출로 max 자주 도달 → 암묵적 비대칭</li>
+        </ul>
+      </div>
+      <div class="col-card good reveal d2">
+        <span class="col-label">발표 핵심 메시지</span>
+        <ul class="bullets compact" style="font-size:0.88em; gap:0.35rem;">
+          <li>AgeMem은 "<b>약한 agent 구제기</b>" · 강한 모델엔 이득 없음</li>
+          <li><b>백본 강도가 절대 수치 지배</b> — backbone-controlled ablation 부재</li>
+          <li>구조화된 memory가 <b>format discipline 부수 효과</b> — 논문 미언급</li>
+          <li>gpt+agemem은 <b>prompt 7배, +0.2pp</b> — production ROI 음수</li>
+        </ul>
+      </div>
+    </div>
+    <div class="figure reveal d3" style="margin-top:0.6rem;">
+      <img src="results/figures/token_efficiency.png" alt="Token efficiency" style="max-height:26vh;">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 29: Q&A -->
+<section class="slide cover" id="s26">
+  <span class="section-tag">09 · Q &amp; A</span>
+  <span class="slide-no">28 / 28</span>
+  <div class="slide-content">
+    <div class="meta reveal">DISCUSSION</div>
+    <h1 class="reveal d1">Q &amp; A<br><span class="accent" style="font-size:0.6em">토론 주제</span></h1>
+    <ul class="bullets reveal d2" style="font-size:1.05em; max-width:80%; margin-top:1rem;">
+      <li><b>Step-wise broadcast vs proper credit assignment</b> (PPO+GAE / step reward model) — 어느 쪽이 ROI 높을까?</li>
+      <li><b>Tool 인터페이스 확장</b> — 본 논문은 6개 고정. ADD에 metadata schema 추가하면? Hierarchical memory?</li>
+      <li><b>HotpotQA 학습이 정말 일반화인가</b>, 아니면 baseline의 weakness인가</li>
+      <li><b>재현에서 가장 먼저 확인하고 싶은 ablation 1가지</b>는?</li>
+    </ul>
+  </div>
+</section>
+
+<div class="shortcuts">← → / ↑ ↓ / SPACE — F: 전체화면</div>
+
+<script>
+class SlidePresentation {
+  constructor() {
+    this.slides = document.querySelectorAll('.slide');
+    this.nav = document.getElementById('nav');
+    this.progress = document.getElementById('progress');
+    this.current = 0;
+    this.init();
+  }
+  init() {
+    this.slides.forEach((_, i) => {
+      const dot = document.createElement('button');
+      dot.className = 'nav-dot';
+      dot.setAttribute('aria-label', `Slide ${i + 1}`);
+      dot.addEventListener('click', () => this.goTo(i));
+      this.nav.appendChild(dot);
+    });
+    this.dots = document.querySelectorAll('.nav-dot');
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          this.current = [...this.slides].indexOf(entry.target);
+          this.updateUI();
+        }
+      });
+    }, { threshold: 0.3 });
+    this.slides.forEach(s => observer.observe(s));
+
+    document.addEventListener('keydown', e => this.onKey(e));
+    let touchY = 0;
+    document.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      const dy = touchY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) > 50) dy > 0 ? this.next() : this.prev();
+    });
+  }
+  goTo(i) { this.slides[i]?.scrollIntoView({ behavior: 'smooth' }); }
+  next() { this.goTo(Math.min(this.current + 1, this.slides.length - 1)); }
+  prev() { this.goTo(Math.max(this.current - 1, 0)); }
+  updateUI() {
+    this.dots.forEach((d, i) => d.classList.toggle('active', i === this.current));
+    this.progress.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+  }
+  onKey(e) {
+    if (['ArrowDown','ArrowRight',' ','PageDown'].includes(e.key)) { e.preventDefault(); this.next(); }
+    else if (['ArrowUp','ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+    else if (e.key === 'f' || e.key === 'F') { document.documentElement.requestFullscreen?.(); }
+  }
+}
+new SlidePresentation();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+[project]
+name = "agemem"
+version = "0.1.0"
+description = "AgeMem (arxiv 2601.01885) noRL reproduction on HotpotQA with OpenAI gpt-5.4-mini"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.2.0",
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "openai>=1.50.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "datasets>=3.0.0",
+    "tqdm>=4.66.0",
+    "tenacity>=8.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.6.0",
+    "matplotlib>=3.9.0",
+    "numpy>=2.0.0",
+]
+
+[project.scripts]
+agemem-eval = "agemem.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agemem"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

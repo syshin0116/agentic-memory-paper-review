@@ -1,0 +1,12 @@
+{
+  "n": 100,
+  "llm_j": 0.8874,
+  "mq": 0.8884023842076599,
+  "avg_prompt_tokens": 18947.47,
+  "avg_completion_tokens": 5708.07,
+  "avg_tool_calls": 8.5,
+  "method": "agemem",
+  "agent_model": "solar-pro3",
+  "judge_model": "gpt-5.4",
+  "elapsed_sec": 98734.7
+}
